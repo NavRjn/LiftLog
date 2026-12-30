@@ -52,9 +52,8 @@ def main():
                 with open(f"{DATA_DIR}/tmp.json", "w") as f:
                     f.write(r.text)
 
-                if args.debug:
-                    log(f"Fetched data at {dt}: {r.text[:100]}...", "DEBUG", debug=args.debug)  # Print first 100 chars for brevity
-                else:
+                log(f"Fetched data at {dt}: {r.text[:100]}...", "DEBUG", debug=args.debug)  # Print first 100 chars for brevity
+                if not args.debug:
                     # rename file from tmp.json if succesfully written.
                     os.replace(f"{DATA_DIR}/tmp.json", f"{DATA_DIR}/{dt}.json")
                 
