@@ -20,14 +20,12 @@ parser = argparse.ArgumentParser(description="Fetch traffic info from Wiener Lin
 parser.add_argument("--interval", type=int, default=INTERVAL, help="Interval in seconds between API calls.")
 parser.add_argument("--debug", action="store_true", help="Enable debug mode.")
 
-def log(message, level="INFO", debug=False):
+def log(message, level="INFO"):
     LOG_FILE = "app.log"
     ts = int(time.time())
     dt = datetime.datetime.fromtimestamp(ts, tz=timezone.utc).strftime('%Y-%m-%dT%H-%M-%SZ')
-    if debug:
-        print(f"[{dt}] {level}: {message}")
-    with open(LOG_FILE, "a") as log_file:
-        log_file.write(f"[{dt}] {level}: {message}\n")
+    # Only write to stdout to be caught by services logging.
+    print(f"[{dt}] - {level}: {message}")
 
 def main():
     args = parser.parse_args()
@@ -35,7 +33,7 @@ def main():
     params = {"name": "aufzugsinfo"}
 
     try:
-        log("Starting main loop. Press Ctrl+C to stop.", debug=args.debug)
+        log("Starting main loop. Press Ctrl+C to stop.")
         while True:
             ts = int(time.time())
             dt = datetime.datetime.fromtimestamp(ts, tz=timezone.utc).strftime('%Y-%m-%dT%H-%M-%SZ')
@@ -43,7 +41,7 @@ def main():
             try: 
                 r = requests.get(BASE_URL, params=params, timeout=100)
                 if r.status_code != 200:
-                    log(f"Request failed with status code: {r.status_code}", "ERROR", debug=args.debug)
+                    log(f"Request failed with status code: {r.status_code}", "ERROR")
                     time.sleep(args.interval)  # Wait before retrying
                     continue  # Skip to the next iteration of the loop
 
@@ -52,21 +50,22 @@ def main():
                 with open(f"{DATA_DIR}/tmp.json", "w") as f:
                     f.write(r.text)
 
-                log(f"Fetched data at {dt}: {r.text[:100]}...", "DEBUG", debug=args.debug)  # Print first 100 chars for brevity
+                log(f"Fetched data at {dt}: {r.text[:100]}...", "DEBUG")  # Print first 100 chars for brevity
                 if not args.debug:
                     # rename file from tmp.json if succesfully written.
                     os.replace(f"{DATA_DIR}/tmp.json", f"{DATA_DIR}/{dt}.json")
                 
             except requests.exceptions.RequestException as e:
-                log(f"Request failed: {e}", "ERROR", debug=args.debug)
+                log(f"Request failed: {e}", "ERROR")
             except IOError as e:
-                log(f"File write failed: {e}", "ERROR", debug=args.debug)
+                log(f"File write failed: {e}", "ERROR")
 
             # Consider implementing a backoff strategy here if the request fails, to avoid hammering the API; for example an exponential delay.
 
             time.sleep(args.interval)
     except KeyboardInterrupt:
-        log("Interrupted by user", "INFO", debug=args.debug)
+        log("Interrupted by user")
+
 
 
 if __name__ == "__main__":
